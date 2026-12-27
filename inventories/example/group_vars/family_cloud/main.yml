@@ -24,6 +24,10 @@ amneziawg_h2: 100000002
 amneziawg_h3: 100000003
 amneziawg_h4: 100000004
 
+cloudflare_ddns_enabled: false
+cloudflare_ddns_domains:
+  - "{{ amneziawg_host }}"
+
 disk_preparation_device: /dev/disk/by-id/ata-EXAMPLE_DISK_A_SERIAL0000
 disk_preparation_path: "{{ disk_a_path }}"
 

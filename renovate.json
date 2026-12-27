@@ -75,10 +75,10 @@
       "customType": "regex",
       "description": "Container images in the role defaults",
       "managerFilePatterns": [
-        "/^roles/(amneziawg|immich)/defaults/main\\.yml$/"
+        "/^roles/(amneziawg|cloudflare_ddns|immich)/defaults/main\\.yml$/"
       ],
       "matchStrings": [
-        "(?:amneziawg|immich_postgres|immich_redis)_image: \"(?<depName>[^:\"]+):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\""
+        "(?:amneziawg|cloudflare_ddns|immich_postgres|immich_redis)_image: \"(?<depName>[^:\"]+):(?<currentValue>[^@\"]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?\""
       ],
       "datasourceTemplate": "docker"
     }

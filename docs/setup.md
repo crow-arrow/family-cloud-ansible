@@ -29,6 +29,12 @@ Select a disk layout first ([Disk layouts](#disk-layouts)). Then prepare these i
 5. **Healthchecks:** Make a project and copy its ping URL.
 6. **Hub alerts:** Prepare an ntfy topic URL, an SMTP server, or both
    ([Notifications](alerts.md#notifications)).
+7. **Dynamic DNS (optional):** You need this only if a client from the internet uses a name of the
+   family cloud host, for example the exit VPN, and your provider changes your public address. The
+   zone must be in Cloudflare.
+   - Make a Cloudflare API token from the template **Edit zone DNS**. Limit it to your zone.
+   - Put the token into `vault_cloudflare_ddns_api_token`.
+   - Set `cloudflare_ddns_domains`, and set `cloudflare_ddns_enabled` to `true`.
 
 ## Disk layouts
 

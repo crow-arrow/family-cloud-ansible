@@ -39,6 +39,9 @@
       tags: [disk_preparation]
     - role: docker
       tags: [docker]
+    - role: cloudflare_ddns
+      tags: [cloudflare_ddns]
+      when: cloudflare_ddns_enabled | default(false) | bool
     - role: amneziawg
       tags: [amneziawg]
       when: amneziawg_enabled | default(false) | bool
