@@ -18,6 +18,13 @@ immich_db_data_location: /var/lib/immich/postgres
 # Data that Immich can download again. On the local disk, not backed up.
 immich_cache_location: /var/lib/immich/cache
 
+# Folders of the host with photos that Immich only reads, for its external
+# libraries. src: the folder on the host. path: the same folder inside the
+# container, as the import path in the Immich settings names it.
+# immich_external_libraries:
+#   - { src: /mnt/data/archive, path: /mnt/external/archive }
+immich_external_libraries: []
+
 immich_db_username: postgres
 immich_db_name: immich
 # Letters and digits only (Immich requirement).

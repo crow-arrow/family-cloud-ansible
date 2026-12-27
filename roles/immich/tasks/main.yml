@@ -31,6 +31,39 @@
   when: immich_data_mount | length > 0
   tags: [immich]
 
+- name: Require valid paths for the external libraries
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - item.src is match('^/[^:]+$')
+      - item.path is match('^/[^:]+$')
+      - item.path is not match('^/(data|cache|etc|usr)(/|$)')
+      - immich_external_libraries | map(attribute='path') | unique | length == immich_external_libraries | length
+    fail_msg: >-
+      Each entry of immich_external_libraries needs src and path: absolute paths without a colon.
+      Each path must be unique and outside /data, /cache, /etc and /usr of the container.
+  loop: "{{ immich_external_libraries }}"
+  tags: [immich]
+
+- name: Look for the folders of the external libraries
+  ansible.builtin.stat:
+    path: "{{ item.src }}"
+    get_checksum: false
+  register: immich_external_folders
+  loop: "{{ immich_external_libraries }}"
+  tags: [immich]
+
+- name: Refuse an external library without its folder
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - item.stat.isdir | default(false)
+    fail_msg: "{{ item.item.src }} is not a folder on the host. Docker would make an empty one, and Immich would lose these photos."
+  loop: "{{ immich_external_folders.results }}"
+  loop_control:
+    label: "{{ item.item.src }}"
+  tags: [immich]
+
 - name: Create the Immich directories
   ansible.builtin.file:
     path: "{{ item }}"

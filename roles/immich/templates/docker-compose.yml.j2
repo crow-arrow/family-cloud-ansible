@@ -8,6 +8,9 @@ services:
       - {{ immich_upload_location }}:/data
       - {{ immich_cache_location }}:/cache
       - /etc/localtime:/etc/localtime:ro
+{% for library in immich_external_libraries %}
+      - {{ (library.src ~ ':' ~ library.path ~ ':ro') | to_json }}
+{% endfor %}
     env_file:
       - .env
     ports:

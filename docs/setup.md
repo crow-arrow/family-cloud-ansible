@@ -166,6 +166,27 @@ The playbook does its work in this order:
    monitored jobs appear there after their first ping.
 2. Prepare for a failure: do [Before you need this](../RESTORE.md#before-you-need-this) in RESTORE.md.
 
+### Add an external library
+
+An external library shows photos in Immich that stay in their own folder. Immich can read this folder,
+but it cannot change it.
+
+1. Put the folder on the data disk. The backups contain only this disk.
+2. Add the folder to `immich_external_libraries` in the inventory. `src` is the folder on the host, and
+   `path` is the same folder for Immich:
+
+   ```yaml
+   immich_external_libraries:
+     - { src: "{{ disk_a_path }}/archive", path: /mnt/external/archive }
+   ```
+
+3. Run the playbook with `--tags immich`.
+4. In the Immich web UI, open **Administration > External Libraries**. Make a library, add the value of
+   `path` as its import path, and scan it.
+
+CAUTION: Do not change `path` later. Immich keeps it in the database for each photo. With a different
+`path`, Immich cannot find these photos.
+
 ### Limit where SSH is allowed from
 
 By default the firewall allows SSH from anywhere, with a rate limit and only with a key.
