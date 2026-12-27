@@ -30,6 +30,19 @@
       register: verify_process
       changed_when: false
 
+    - name: Read the capabilities of the agent process
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk '/^CapEff|^CapBnd/ {print $2}' "/proc/$(pgrep -x beszel-agent)/status"
+      args:
+        executable: /bin/bash
+      register: verify_capabilities
+      changed_when: false
+
+    - name: Read the version of smartctl
+      ansible.builtin.command: smartctl --version
+      changed_when: false
+
     - name: Read the state of the service
       ansible.builtin.systemd_service:
         name: beszel-agent
@@ -47,6 +60,7 @@
           - verify_port.stdout_lines | length == 1
           - verify_port.stdout.split()[3] == '127.0.0.1:45876'
           - verify_process.stdout | trim == 'beszel'
+          - verify_capabilities.stdout_lines == ['0000000000220000', '0000000000220000']
           - verify_service.status.ActiveState == 'active'
           - verify_service.status.NRestarts == '0'
           - verify_service.status.UnitFileState == 'enabled'

@@ -1,14 +1,15 @@
 ---
 beszel_smtp_settings: >-
-  {{ {'meta': {'senderName': beszel_smtp_sender_name,
-               'senderAddress': beszel_smtp_sender_address},
-      'smtp': {'enabled': 'email' in beszel_alert_channels,
+  {{ {'smtp': {'enabled': 'email' in beszel_alert_channels,
                'host': beszel_smtp_host,
                'port': beszel_smtp_port | int,
                'username': beszel_smtp_username,
                'password': beszel_smtp_password,
                'tls': beszel_smtp_security == 'tls',
-               'authMethod': 'PLAIN'}} }}
+               'authMethod': 'PLAIN'}}
+     | combine({'meta': {'senderName': beszel_smtp_sender_name,
+                         'senderAddress': beszel_smtp_sender_address}}
+               if beszel_smtp_sender_address | length > 0 else {}) }}
 
 beszel_ntfy_shoutrrr_url: >-
   {{ 'ntfy://' ~ (beszel_ntfy_url | urlsplit('netloc')) ~ (beszel_ntfy_url | urlsplit('path'))

@@ -63,10 +63,13 @@ beszel_agent_key: "{{ vault_beszel_agent_key | default('') }}"
 beszel_agent_auto_register: true
 beszel_universal_token_permanent: true
 
-# SMART data: installs smartmontools and adds the agent user to the "disk"
-# group, as the upstream installer does. That group can read and write raw
+# SMART data of SATA disks: installs smartmontools and gives the agent service
+# the "disk" group and CAP_SYS_RAWIO. With them it can read and write raw
 # disks, so keep it off unless the host has disks worth watching.
 beszel_agent_smart: false
+# SMART data of NVMe disks too. Needs beszel_agent_smart. Gives the agent
+# service CAP_SYS_ADMIN as well, which is close to root rights.
+beszel_agent_smart_nvme: false
 
 # Mount points to show as extra filesystems (disk usage).
 # Example: [{ src: /mnt/backup-b, name: disk-b }]
