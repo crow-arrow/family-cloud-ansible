@@ -1,0 +1,20 @@
+services:
+  cloudflare-ddns:
+    image: {{ cloudflare_ddns_image }}
+    container_name: cloudflare-ddns
+    user: "{{ cloudflare_ddns_uid }}:{{ cloudflare_ddns_uid }}"
+    environment:
+      CLOUDFLARE_API_TOKEN_FILE: /run/secrets/cloudflare_api_token
+      IP4_DOMAINS: {{ cloudflare_ddns_domains | join(',') | to_json }}
+      IP6_PROVIDER: "none"
+      PROXIED: "false"
+      UPDATE_CRON: {{ cloudflare_ddns_schedule | to_json }}
+      EMOJI: "false"
+    volumes:
+      - ./api_token:/run/secrets/cloudflare_api_token:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

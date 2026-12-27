@@ -1,0 +1,73 @@
+---
+- name: Require the domains
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - cloudflare_ddns_domains | length > 0
+      - cloudflare_ddns_domains | reject('match', '^([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$') | length == 0
+    fail_msg: "Set cloudflare_ddns_domains to a list of full domain names, for example [vpn.example.com]."
+  tags: [cloudflare_ddns]
+
+- name: Require the API token
+  ansible.builtin.assert:
+    that:
+      - cloudflare_ddns_api_token is match('^[A-Za-z0-9_-]{40,}$')
+    fail_msg: >-
+      Set vault_cloudflare_ddns_api_token to a Cloudflare API token
+      (template "Edit zone DNS", limited to your zone).
+  no_log: true
+  tags: [cloudflare_ddns]
+
+- name: Ensure the project directory exists
+  ansible.builtin.file:
+    path: "{{ cloudflare_ddns_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  tags: [cloudflare_ddns]
+
+- name: Write the API token
+  ansible.builtin.copy:
+    dest: "{{ cloudflare_ddns_project_dir }}/api_token"
+    content: "{{ cloudflare_ddns_api_token }}\n"
+    owner: "{{ cloudflare_ddns_uid }}"
+    group: "{{ cloudflare_ddns_uid }}"
+    mode: "0600"
+  register: cloudflare_ddns_token_file
+  no_log: true
+  tags: [cloudflare_ddns]
+
+- name: Write docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ cloudflare_ddns_project_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  register: cloudflare_ddns_compose
+  tags: [cloudflare_ddns]
+
+- name: Update the DNS records once and stop on a refused token
+  community.docker.docker_compose_v2_run:
+    project_src: "{{ cloudflare_ddns_project_dir }}"
+    service: cloudflare-ddns
+    env:
+      UPDATE_CRON: "@once"
+    cleanup: true
+    tty: false
+  register: cloudflare_ddns_update
+  changed_when: >-
+    (cloudflare_ddns_update.stdout | default('') ~ cloudflare_ddns_update.stderr | default(''))
+    is search('Added a new|Updated an outdated|Deleted an outdated')
+  when: not ansible_check_mode
+  tags: [cloudflare_ddns]
+
+- name: Start the updater
+  community.docker.docker_compose_v2:
+    project_src: "{{ cloudflare_ddns_project_dir }}"
+    state: present
+    pull: missing
+    recreate: "{{ 'always' if cloudflare_ddns_token_file.changed else 'auto' }}"
+  when: not (ansible_check_mode and (cloudflare_ddns_token_file.changed or cloudflare_ddns_compose.changed))
+  tags: [cloudflare_ddns]

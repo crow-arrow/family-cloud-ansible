@@ -1,0 +1,19 @@
+---
+# Dynamic DNS: keeps the A records of the host on its current public IPv4
+# address. For a home connection whose provider changes the address.
+# Docs: https://github.com/favonia/cloudflare-ddns
+cloudflare_ddns_enabled: false
+
+cloudflare_ddns_image: "docker.io/favonia/cloudflare-ddns:1.18.0@sha256:345b41895a8846d74c62d30bd27e61101a754f8ab8da10c68115823883803afb"
+cloudflare_ddns_project_dir: /opt/cloudflare-ddns
+# Full names of the A records, for example [vpn.example.com]. A missing record
+# is created without the Cloudflare proxy, which does not pass VPN traffic.
+cloudflare_ddns_domains: []
+# API token from the template "Edit zone DNS", limited to the zone of the
+# domains. Vault only.
+cloudflare_ddns_api_token: "{{ vault_cloudflare_ddns_api_token | default('') }}"
+# How often the address is checked: a cron expression or @every <duration>.
+cloudflare_ddns_schedule: "@every 5m"
+# Numeric user and group of the container. It must not exist on the host:
+# this user owns the file with the token.
+cloudflare_ddns_uid: 65532

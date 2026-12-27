@@ -137,6 +137,7 @@ If the overlay does not work on the host, open an SSH tunnel instead, for exampl
 | `netbird` | Netbird client from the official apt repository, joins with a setup key |
 | `immich` | Immich in Docker Compose, bound to the overlay address, data on the data disk |
 | `amneziawg` | Optional exit VPN (`amnezia-wg-easy`), no access to the overlay or private networks |
+| `cloudflare_ddns` | Optional dynamic DNS: keeps the DNS records of the host in Cloudflare on its current public IPv4 address |
 | `backrest` | Backrest service, repositories and plans, the orchestrator run for the cold disk (plan weekly-c) |
 | `admin_ui_proxy` | Admin UIs that listen on `127.0.0.1` reach the overlay address through `systemd-socket-proxyd` |
 | `backup_server` | rest-server (append-only, private repositories), prune and repository check on the server |

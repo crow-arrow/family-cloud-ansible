@@ -200,7 +200,7 @@ playbook. These items are lost:
 - The Immich CLI in step 12 of scenario 1. The lab uploaded with the same API and an
   upload-only API key of the owner, with `curl`.
 - In scenario 4: the Netbird steps, and the rotation of the sudo password and of the Beszel,
-  AmneziaWG and Healthchecks secrets.
+  AmneziaWG, Cloudflare and Healthchecks secrets.
 - AmneziaWG on Ubuntu 26.04 (kernel 7.0). Its image does not start on the arm64 lab VMs of a
   Mac with Apple Silicon (`exec format error`).
 - Real disks. The lab uses loop files. A udev rule of the lab gives them a name in

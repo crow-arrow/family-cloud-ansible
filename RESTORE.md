@@ -530,6 +530,7 @@ overlay address, port 9898.
    - `vault_backrest_password_bcrypt`, `vault_backrest_api_password`
    - `vault_beszel_user_password`, `vault_beszel_smtp_password`, `vault_beszel_ntfy_url`
    - `vault_amneziawg_ui_password`
+   - `vault_cloudflare_ddns_api_token`: revoke the old token in Cloudflare first
    - `vault_immich_db_password`
    - `vault_netbird_setup_key`: the new setup key
    - `vault_notify_healthchecks_url`: make a new ping key in Healthchecks first
