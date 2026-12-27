@@ -41,7 +41,7 @@ Select the disk layout before you write the inventory:
 |---|---|---|---|---|
 | `full` | A, B, C | `remote-b` and `cold-c` in `backrest_repos`, `nightly-b` and `weekly-c` in `backrest_plans`, disk C in `backrest_fstab_mounts` and `backrest_required_mounts`, a host in `backup_server` | handed off by the orchestrator run | about a day |
 | `remote_only` | A, B | `remote-b` and `nightly-b` only, `backrest_fstab_mounts: []`, disk A alone in `backrest_required_mounts`, a host in `backup_server` | its own weekly timer, runs when due | about a day |
-| `cold_only` | A, C | `cold-c` and `weekly-c` only, disk C as in `full`, no host in `backup_server` | handed off by the orchestrator run | up to a week |
+| `cold_only` | A, C | `cold-c` and `weekly-c` only, disk C as in `full`, no host in `backup_server` | handed off by the orchestrator run | about 8 days |
 
 The project does not support disk A alone, and the playbook stops with a message. If you want Immich
 without backups, install it without this project.

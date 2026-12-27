@@ -47,7 +47,7 @@ late, before the alert.
 | `heartbeat-<host>`, one per host | all | Simple: every 5 minutes | 10 minutes | `notify-check.timer` |
 | `immich`, `beszel` | all | Simple: every 5 minutes | 10 minutes | `notify-check.timer` |
 | `nightly-b` | `full`, `remote_only` | Cron: `30 2 * * *` | 2 hours | Backrest plan hooks |
-| `weekly-c` | `full`, `cold_only` | Cron: `30 4 * * 6` | 4 hours | the orchestrator run, `backrest-orchestrator.timer` |
+| `weekly-c` | `full`, `cold_only` | Cron: `30 4 * * 6` | 25 hours | the orchestrator run, `backrest-orchestrator.timer` |
 | `backup-server-prune` | `full`, `remote_only` | Cron: `0 13 * * 0` | 2 hours | timer on the backup server |
 | `backup-server-check` | `full`, `remote_only` | Simple: every 35 days | 1 day | timer on the backup server, first Sunday of the month |
 | `restore-drill` | all | Simple: every 28 days | 1 day | the restore drill, after every fourth orchestrator run; in `remote_only` from its own timer |
@@ -56,6 +56,10 @@ late, before the alert.
 The success report of `restore-drill` holds the restore rate of each repository in GB/h. A
 rate that falls from drill to drill can be an early sign of a failing disk or a slow network;
 there is no alert for it.
+
+The grace of `weekly-c` is one hour above the limit of the run (`backrest_orchestrator_timeout`,
+24 hours): the first backup reads the whole library and can take many hours. A failed run
+sends its alert at once, without the grace.
 
 The schedules match the example inventory and the role defaults. Change them here when
 you change `backrest_plans`, `backrest_orchestrator_on_calendar`, `backup_server_*_schedule`

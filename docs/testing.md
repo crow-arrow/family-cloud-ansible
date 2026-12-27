@@ -26,7 +26,14 @@ package early. The image installs `sudo-rs` next to `sudo`, because an Ubuntu Se
 by default and a minimal container does not. It needs a running Docker, so it is not part of
 `make check`. The containers are privileged, and the passwords in `molecule/` are public test values.
 
-Molecule tests a role alone. Firewall, disks, backups over the network and restores are tested in the lab.
+Some roles need a stand-in or a test of their own:
+
+- `backrest`: a real Backrest writes to a small loop disk that stands in for the cold disk. The test
+  interrupts two backups, one at the time limit of a step and one with `systemctl stop`, and requires
+  each time that restic has stopped and the disk is unmounted. The next run must then finish.
+
+Molecule tests a role alone. Traffic through the firewall, real disk layouts, backups over the network
+and restores are tested in the lab.
 
 The lab is two throwaway Ubuntu 26.04 VMs made with [Multipass](https://canonical.com/multipass):
 `family-cloud` and `backup` stand in for the family cloud host and the backup server. It

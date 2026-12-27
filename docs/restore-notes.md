@@ -24,7 +24,7 @@ smaller disk layouts:
 
 - `remote_only`: the same RPO. When the backup server is lost, no copy is left until the
   first `nightly-b` on a new one.
-- `cold_only`: `I_C + G_C` in place of `I_B + G_B` everywhere, up to a week. When the cold
+- `cold_only`: `I_C + G_C` in place of `I_B + G_B` everywhere, about 8 days. When the cold
   disk fails, no copy is left until the first orchestrator run on a new one. After a
   compromise the only copy is the cold disk, which the host could change. Every RTO
   uses `R_C` in place of `R_B`.
@@ -63,7 +63,7 @@ preliminary until a run on real hosts. The values of your hosts are in
 | `I_B` | Interval of `nightly-b` | 24 h | `backrest_plans` |
 | `G_B` | Grace of `nightly-b` in Healthchecks | 2 h | [alerts.md](alerts.md#healthchecks-setup-manual) |
 | `I_C` | Interval of `weekly-c` | 7 days | `backrest_orchestrator_on_calendar` |
-| `G_C` | Grace of `weekly-c` in Healthchecks | 4 h | [alerts.md](alerts.md#healthchecks-setup-manual) |
+| `G_C` | Grace of `weekly-c` in Healthchecks | 25 h | [alerts.md](alerts.md#healthchecks-setup-manual) |
 | `V` | Size of the data disk contents | 560 MiB | `du -s --si /mnt/data` |
 | `v` | Size of the deleted photos | not measured | |
 | `dV` | Data changed since the latest `cold-c` snapshot: up to one week of uploads | not measured | |

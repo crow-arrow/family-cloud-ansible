@@ -14,6 +14,8 @@ UMOUNT_RETRIES={{ backrest_orchestrator_umount_retries | int }}
 UMOUNT_DELAY={{ backrest_orchestrator_umount_delay_sec | int }}
 READY_TIMEOUT={{ backrest_orchestrator_ready_timeout_sec | int }}
 STEP_TIMEOUT={{ backrest_orchestrator_api_timeout_sec | int }}
+STOP_TIMEOUT={{ backrest_orchestrator_stop_timeout_sec | int }}
+STOP_REQUEST_TIMEOUT=30
 AUTH_DISABLED={{ backrest_auth_disabled | bool | lower }}
 NOTIFY={{ backrest_notify_command | quote }}
 HANDOFF=({% for arg in backrest_orchestrator_handoff_command %} {{ arg | quote }}{% endfor %} )
@@ -35,6 +37,8 @@ COLD_MOUNTS=(
 MOUNTED_BY_US=()
 FAILURE=""
 SKIPPED_FILES=""
+TASKS_STARTED=""
+REQUEST_TIMEOUT=$STEP_TIMEOUT
 
 die() {
   FAILURE=$*
@@ -130,10 +134,36 @@ release_disks() {
   return "$rc"
 }
 
+active_tasks() {
+  api GetOperations '{"selector":{},"lastN":"100"}' | "${API_JSON[@]}" active-ids "$REPO"
+}
+
+stop_tasks() {
+  local deadline=$((SECONDS + STOP_TIMEOUT)) ids id
+  [[ -n "$TASKS_STARTED" ]] || return 0
+  REQUEST_TIMEOUT=$STOP_REQUEST_TIMEOUT
+  log "stopping the tasks on ${REPO}"
+  while (( SECONDS < deadline )); do
+    if ids=$(active_tasks); then
+      [[ -n "$ids" ]] || return 0
+      for id in $ids; do
+        api Cancel "{\"operationId\":\"${id}\"}" >/dev/null || true
+      done
+    elif ! pgrep -x restic >/dev/null; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
 cleanup() {
   local status=$?
   trap '' TERM INT HUP
-  if [[ "$status" -ne 0 ]] || ! hand_over; then
+  if [[ "$status" -ne 0 ]] && ! stop_tasks; then
+    FAILURE="${FAILURE:-exit code ${status}}; the tasks on ${REPO} did not stop, the cold disk stays mounted"
+    echo "ERROR: backrest-orchestrator: ${FAILURE}" >&2
+  elif [[ "$status" -ne 0 ]] || ! hand_over; then
     release_disks || status=1
   fi
   if [[ "$status" -eq 0 && -n "$FAILURE" ]]; then
@@ -150,7 +180,7 @@ cleanup() {
 api() {
   local -a request=(
     curl -fsS
-    --max-time "$STEP_TIMEOUT"
+    --max-time "$REQUEST_TIMEOUT"
     -X POST "${API_URL}/v1.Backrest/$1"
     -H 'Content-Type: application/json'
     --data "$2"
@@ -262,9 +292,14 @@ fi
 wait_for_api
 mount_required
 
+log "remove stale locks"
+repo_task TASK_UNLOCK
+
 log "backup"
 backup_since_ms=$(date +%s)000
-api Backup "{\"value\":\"${PLAN}\"}" >/dev/null
+TASKS_STARTED=1
+api Backup "{\"value\":\"${PLAN}\"}" >/dev/null \
+  || die "the backup request of plan ${PLAN} failed or took longer than ${STEP_TIMEOUT}s"
 wait_plan_idle
 check_backup "$backup_since_ms"
 

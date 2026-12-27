@@ -1,0 +1,22 @@
+---
+- name: Look for a backup that still runs
+  ansible.builtin.command: pgrep -f 'resti[c] backup'
+  register: verify_left_backup
+  changed_when: false
+  failed_when: verify_left_backup.rc not in [0, 1]
+
+- name: Check whether the cold disk is mounted
+  ansible.builtin.command: mountpoint -q /mnt/cold
+  register: verify_cold_mount
+  changed_when: false
+  failed_when: verify_cold_mount.rc not in [0, 32]
+
+- name: Require a stopped restic and an unmounted cold disk
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - verify_left_backup.rc == 1
+      - verify_cold_mount.rc == 32
+    fail_msg: >-
+      restic still runs: {{ verify_left_backup.rc == 0 }},
+      cold disk mounted: {{ verify_cold_mount.rc == 0 }}
