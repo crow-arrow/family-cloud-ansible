@@ -1,0 +1,14 @@
+---
+# Public test values for a throwaway container. Never reuse them.
+platforms:
+  - name: molecule-ufw
+
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        ufw_rules:
+          - port: 2283
+            proto: tcp
+            from_ip: 198.51.100.0/24
+            comment: "test: service for one network"

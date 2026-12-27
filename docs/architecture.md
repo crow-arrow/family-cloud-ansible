@@ -133,7 +133,7 @@ If the overlay does not work on the host, open an SSH tunnel instead, for exampl
 | `base` | Admin user, key-only SSH, sudo, sysctl hardening, fail2ban, unattended upgrades |
 | `disk_preparation` | The data disk and the remote backup disk: checked before any change, mounted by UUID with `nofail` over an immutable mountpoint, a new disk gets a GPT, one partition and ext4 only with `-e disk_preparation_format=<disk>` |
 | `docker` | Docker engine from the official apt repository |
-| `ufw` | Default-deny firewall; SSH rate-limited, other ports from `ufw_rules` |
+| `ufw` | Default-deny firewall; SSH rate-limited, from anywhere or only from `ufw_ssh_sources`; other ports from `ufw_rules` |
 | `netbird` | Netbird client from the official apt repository, joins with a setup key |
 | `immich` | Immich in Docker Compose, bound to the overlay address, data on the data disk |
 | `amneziawg` | Optional exit VPN (`amnezia-wg-easy`), no access to the overlay or private networks |

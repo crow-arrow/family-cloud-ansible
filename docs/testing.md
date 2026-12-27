@@ -16,8 +16,8 @@ install them again when one of the two files changes. `make hooks` makes
 git run `make check-quick` before each commit (`.githooks/pre-commit`); ansible-lint runs
 in the CI.
 
-`make molecule` tests seven roles one at a time with [Molecule](https://docs.ansible.com/projects/molecule/):
-`base`, `docker`, `netbird`, `amneziawg`, `backup_server`, `backrest` and `beszel` (the agent
+`make molecule` tests eight roles one at a time with [Molecule](https://docs.ansible.com/projects/molecule/):
+`base`, `docker`, `ufw`, `netbird`, `amneziawg`, `backup_server`, `backrest` and `beszel` (the agent
 only). `make molecule ROLE=base` tests one. Each role runs in its own throwaway Ubuntu 26.04 container with systemd: Molecule applies it
 with the role defaults, applies it again and fails if anything changed, checks the result on the host
 (`molecule/<role>/verify.yml`), then gives some roles a wrong input and checks that the right task
@@ -31,6 +31,8 @@ Some roles need a stand-in or a test of their own:
 - `backrest`: a real Backrest writes to a small loop disk that stands in for the cold disk. The test
   interrupts two backups, one at the time limit of a step and one with `systemctl stop`, and requires
   each time that restic has stopped and the disk is unmounted. The next run must then finish.
+- `ufw`: a run that says it connects over SSH from a test address must be refused, without a change to
+  the firewall, when `ufw_ssh_sources` does not allow it.
 - `netbird`: the client is the real package, but a script answers for `netbird up` and
   `netbird status`, because a test cannot join a network. A real login is not tested.
 - `amneziawg`: a small web server stands in for the image, which does not start on arm64. The test
