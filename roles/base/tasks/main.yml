@@ -15,6 +15,7 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+  register: base_packages_install
   tags: [base, packages]
 
 - name: Set timezone
@@ -63,6 +64,7 @@
     create_home: true
     password: "{{ (base_admin_password | password_hash('sha512', base_admin_password_salt)) if not (base_sudo_nopasswd | bool) else omit }}"
     update_password: always
+  register: base_admin_account
   no_log: true
   tags: [base, user]
 
@@ -71,7 +73,9 @@
     user: "{{ base_admin_user }}"
     key: "{{ base_admin_pubkey_resolved }}"
     exclusive: true
-  when: base_admin_pubkey_resolved | length > 0
+  when:
+    - base_admin_pubkey_resolved | length > 0
+    - not (ansible_check_mode and base_admin_account.changed)
   tags: [base, user, ssh]
 
 - name: Allow passwordless sudo (lab only)
@@ -136,9 +140,11 @@
   notify: Restart fail2ban
   tags: [base, fail2ban]
 
-- name: Enable fail2ban
+- name: Enable fail2ban unless a check run has yet to install it
   ansible.builtin.systemd:
     name: fail2ban
     state: started
     enabled: true
+  when: >-
+    not (ansible_check_mode and (base_packages_install | default({})).changed | default(false))
   tags: [base, fail2ban]

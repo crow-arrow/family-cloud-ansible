@@ -52,6 +52,7 @@
     state: present
     pull: missing
     recreate: "{{ 'auto' if (amneziawg_env.changed or amneziawg_compose.changed) else 'never' }}"
+  when: not (ansible_check_mode and (amneziawg_env.changed or amneziawg_compose.changed))
   no_log: true
   tags: [amneziawg]
 

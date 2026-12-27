@@ -83,6 +83,7 @@
     owner: "{{ item.owner }}"
     group: "{{ item.group }}"
     mode: "{{ item.mode }}"
+  register: backrest_directories
   loop:
     - { path: "{{ backrest_lib }}", owner: root, group: root, mode: "0755" }
     - path: "{{ backrest_home }}"
@@ -193,6 +194,8 @@
     dest: "{{ backrest_lib }}/backrest_{{ backrest_version }}_Linux_{{ backrest_arch_map[ansible_facts['architecture']] }}.tar.gz"
     checksum: "{{ backrest_checksums[ansible_facts['architecture']] }}"
     mode: "0644"
+  when: not (ansible_check_mode and backrest_directories.changed)
+  register: backrest_archive_download
   tags: [backrest]
 
 - name: Extract Backrest
@@ -201,6 +204,8 @@
     dest: "{{ backrest_lib }}/{{ backrest_version }}"
     remote_src: true
     creates: "{{ backrest_lib }}/{{ backrest_version }}/backrest"
+  when: not (ansible_check_mode and (backrest_directories.changed or backrest_archive_download.changed))
+  register: backrest_archive_extract
   tags: [backrest]
 
 - name: Install the Backrest binary
@@ -211,6 +216,7 @@
     owner: root
     group: root
     mode: "0755"
+  when: not (ansible_check_mode and (backrest_directories.changed or backrest_archive_download.changed or backrest_archive_extract.changed))
   notify: Restart backrest
   tags: [backrest]
 
@@ -221,6 +227,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: backrest_service_unit
   notify: Restart backrest
   tags: [backrest]
 
@@ -231,6 +238,7 @@
     owner: root
     group: root
     mode: "0600"
+  register: backrest_desired_config
   no_log: true
   tags: [backrest]
 
@@ -243,6 +251,7 @@
       --config {{ backrest_config_file }}
       --user {{ backrest_user }}
       --group {{ backrest_group }}
+  when: not (ansible_check_mode and backrest_desired_config.changed)
   register: backrest_config_check
   changed_when: (backrest_config_check.stdout_lines | first | default('')) == 'CHANGED'
   check_mode: false
@@ -283,6 +292,7 @@
     enabled: true
     state: started
     daemon_reload: true
+  when: not (ansible_check_mode and backrest_service_unit.changed)
   tags: [backrest]
 
 - name: Apply service restarts
@@ -396,6 +406,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: backrest_orchestrator_units
   loop:
     - backrest-orchestrator.service
     - backrest-orchestrator.timer
@@ -415,6 +426,7 @@
   when:
     - backrest_orchestrator_enabled | bool
     - backrest_orchestrator_timer_enabled | bool
+    - not (ansible_check_mode and backrest_orchestrator_units.changed)
   tags: [backrest, backrest_orchestrator]
 
 - name: Look for the orchestrator timer

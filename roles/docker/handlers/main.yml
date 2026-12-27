@@ -3,3 +3,4 @@
   ansible.builtin.systemd:
     name: docker
     state: restarted
+  when: not (ansible_check_mode and (docker_prerequisites_install.changed or docker_repo.changed or docker_engine_install.changed))

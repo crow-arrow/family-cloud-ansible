@@ -8,3 +8,5 @@
   ansible.builtin.systemd:
     name: fail2ban
     state: restarted
+  when: >-
+    not (ansible_check_mode and (base_packages_install | default({})).changed | default(false))

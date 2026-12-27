@@ -70,6 +70,7 @@
   community.docker.docker_compose_v2_pull:
     project_src: "{{ immich_project_dir }}"
     policy: missing
+  when: not (ansible_check_mode and (immich_env.changed or immich_compose.changed))
   register: immich_pull
   until: immich_pull is succeeded
   retries: "{{ immich_pull_retries }}"
@@ -84,6 +85,7 @@
     pull: missing
     remove_orphans: true
     recreate: "{{ 'auto' if (immich_env.changed or immich_compose.changed) else 'never' }}"
+  when: not (ansible_check_mode and (immich_env.changed or immich_compose.changed))
   no_log: true
   tags: [immich]
 
