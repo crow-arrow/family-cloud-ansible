@@ -32,7 +32,7 @@ Molecule applies each of its roles, except `netbird`, in check mode to a clean c
 - A step after a skipped step also needs the condition: a skipped task counts as not changed.
 - A new task that uses a file or package from an earlier task needs the same condition. In the
   roles that Molecule tests, a missing condition fails the test.
-- Molecule does not cover `immich`, `amneziawg`, `admin_ui_proxy`,
+- Molecule does not cover `immich`, `admin_ui_proxy`,
   `restore_drill`, `notify` and the hub of `beszel`. For them, a missing condition shows only in
   a check run on a host.
 - `netbird` is an exception. Later roles need the overlay address, which exists only after the

@@ -1,0 +1,22 @@
+---
+- name: Prepare the host for the amneziawg role
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install Docker
+      ansible.builtin.include_role:
+        name: docker
+
+    - name: Install modprobe and a static web server
+      ansible.builtin.apt:
+        name: [busybox-static, kmod]
+
+    - name: Make an image that listens on the UI port in place of AmneziaWG
+      ansible.builtin.shell: |
+        set -euo pipefail
+        tar -c -C / usr/bin/busybox | docker import \
+          --change 'CMD ["/usr/bin/busybox", "httpd", "-f", "-p", "51821", "-h", "/usr"]' - amneziawg-stand-in:test
+      args:
+        executable: /bin/bash
+      changed_when: true

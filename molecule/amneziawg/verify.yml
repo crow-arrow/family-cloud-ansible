@@ -1,0 +1,89 @@
+---
+- name: Verify the amneziawg role
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Read the modes of the project files
+      ansible.builtin.stat:
+        path: "/opt/amneziawg/{{ item }}"
+      loop: [.env, config]
+      register: verify_files
+
+    - name: Read the environment of the container
+      ansible.builtin.command: docker inspect --format {% raw %}'{{json .Config.Env}}'{% endraw %} amneziawg
+      register: verify_env
+      changed_when: false
+      no_log: true
+
+    - name: Read the published ports
+      ansible.builtin.command: docker port amneziawg
+      register: verify_ports
+      changed_when: false
+
+    - name: Read the modules that load at boot
+      ansible.builtin.shell: cat /etc/modules-load.d/*.conf
+      register: verify_modules
+      changed_when: false
+
+    - name: Read the firewall rules
+      ansible.builtin.command: ufw show added
+      register: verify_rules
+      changed_when: false
+
+    - name: Check that the container gets the password hash unchanged
+      ansible.builtin.assert:
+        that:
+          - ('PASSWORD_HASH=' ~ (amneziawg_ui_password | password_hash('bcrypt', salt='ExampleSaltValue000001'))) in verify_env.stdout | from_json
+        fail_msg: PASSWORD_HASH in the container is not the hash of amneziawg_ui_password.
+      no_log: true
+
+    - name: Check the result of the role
+      ansible.builtin.assert:
+        that:
+          - verify_files.results | map(attribute='stat.mode') | list == ['0600', '0700']
+          - verify_ports.stdout_lines | select('search', '^51821/tcp') | list == ['51821/tcp -> 127.0.0.1:51821']
+          - verify_ports.stdout is search('51820/udp -> ')
+          - verify_modules.stdout_lines | intersect(['iptable_nat', 'iptable_filter', 'iptable_mangle']) | length == 3
+          - verify_rules.stdout is search('ufw allow 51820/udp')
+
+    - name: Check that VPN clients cannot reach private networks
+      ansible.builtin.assert:
+        that:
+          - ('iptables -I FORWARD -i wg0 -d ' ~ item ~ ' -j DROP') in (verify_env.stdout | from_json | select('match', '^WG_POST_UP=') | first)
+      loop: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10]
+
+    - name: Refuse a short UI password
+      ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+      vars:
+        refuse_task: Validate AmneziaWG settings
+        amneziawg_ui_password: short
+
+    - name: Refuse equal header values
+      ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+      vars:
+        refuse_task: Validate AmneziaWG settings
+        amneziawg_h2: 100000001
+
+    - name: Listen on the UI port of another address, as the admin UI proxy does
+      ansible.builtin.command: >-
+        systemd-run --unit ui-listener
+        python3 -m http.server 51821 --bind {{ ansible_facts['default_ipv4']['address'] }} --directory /srv
+      changed_when: true
+
+    - name: Wait for the listener
+      ansible.builtin.wait_for:
+        host: "{{ ansible_facts['default_ipv4']['address'] }}"
+        port: 51821
+        timeout: 15
+
+    - name: Refuse a UI that listens on an unknown address
+      ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+      vars:
+        refuse_task: Assert the UI is reachable from localhost and the admin UI proxy only
+
+    - name: Accept the address of the admin UI proxy
+      ansible.builtin.include_role:
+        name: amneziawg
+      vars:
+        amneziawg_ui_proxy_address: "{{ ansible_facts['default_ipv4']['address'] }}"

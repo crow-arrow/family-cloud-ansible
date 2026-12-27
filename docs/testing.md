@@ -16,8 +16,8 @@ install them again when one of the two files changes. `make hooks` makes
 git run `make check-quick` before each commit (`.githooks/pre-commit`); ansible-lint runs
 in the CI.
 
-`make molecule` tests six roles one at a time with [Molecule](https://docs.ansible.com/projects/molecule/):
-`base`, `docker`, `netbird`, `backup_server`, `backrest` and `beszel` (the agent
+`make molecule` tests seven roles one at a time with [Molecule](https://docs.ansible.com/projects/molecule/):
+`base`, `docker`, `netbird`, `amneziawg`, `backup_server`, `backrest` and `beszel` (the agent
 only). `make molecule ROLE=base` tests one. Each role runs in its own throwaway Ubuntu 26.04 container with systemd: Molecule applies it
 with the role defaults, applies it again and fails if anything changed, checks the result on the host
 (`molecule/<role>/verify.yml`), then gives some roles a wrong input and checks that the right task
@@ -33,6 +33,8 @@ Some roles need a stand-in or a test of their own:
   each time that restic has stopped and the disk is unmounted. The next run must then finish.
 - `netbird`: the client is the real package, but a script answers for `netbird up` and
   `netbird status`, because a test cannot join a network. A real login is not tested.
+- `amneziawg`: a small web server stands in for the image, which does not start on arm64. The test
+  covers the settings, the ports and the firewall, not the VPN connection.
 
 Molecule tests a role alone. Traffic through the firewall, real disk layouts, backups over the network
 and restores are tested in the lab.
