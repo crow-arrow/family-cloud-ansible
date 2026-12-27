@@ -10,6 +10,8 @@ User={{ beszel_agent_user }}
 Group={{ beszel_agent_user }}
 {% if beszel_agent_smart | bool %}
 SupplementaryGroups=disk
+AmbientCapabilities=CAP_SYS_RAWIO{{ ' CAP_SYS_ADMIN' if beszel_agent_smart_nvme | bool else '' }}
+CapabilityBoundingSet=CAP_SYS_RAWIO{{ ' CAP_SYS_ADMIN' if beszel_agent_smart_nvme | bool else '' }}
 {% endif %}
 Restart=on-failure
 RestartSec=5

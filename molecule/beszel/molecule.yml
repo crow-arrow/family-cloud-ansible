@@ -11,3 +11,5 @@ provisioner:
         beszel_agent_token: molecule-test-token
         beszel_agent_key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICe8h03W8r7lPud69k6JqLMDvctMKskGyyDt2Kc9J1wm molecule-test
         beszel_alerts: []
+        beszel_agent_smart: true
+        beszel_agent_smart_nvme: true
