@@ -1,0 +1,28 @@
+---
+# Public test values for a throwaway container. Never reuse them.
+platforms:
+  - name: molecule-amneziawg
+    volumes:
+      - /var/lib/docker
+      - /var/lib/containerd
+      - /lib/modules:/lib/modules:ro
+
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        amneziawg_image: amneziawg-stand-in:test
+        amneziawg_host: vpn.example.com
+        amneziawg_ui_password: molecule-test-password
+
+scenario:
+  test_sequence:
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - check
+    - converge
+    - idempotence
+    - verify
+    - destroy

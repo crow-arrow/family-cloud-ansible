@@ -46,6 +46,17 @@
   register: amneziawg_compose
   tags: [amneziawg]
 
+- name: Load the kernel modules for the legacy iptables of the image
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+    persistent: present
+  loop:
+    - iptable_nat
+    - iptable_filter
+    - iptable_mangle
+  tags: [amneziawg]
+
 - name: Start AmneziaWG
   community.docker.docker_compose_v2:
     project_src: "{{ amneziawg_project_dir }}"
@@ -64,13 +75,16 @@
     comment: amneziawg
   tags: [amneziawg]
 
-- name: Read the UI listener
+- name: Wait for the UI listener and read it
   ansible.builtin.shell: |
     set -o pipefail
     ss -lntH "sport = :{{ amneziawg_ui_port }}" | awk '{print $4}'
   args:
     executable: /bin/bash
   register: amneziawg_ui_bind
+  until: amneziawg_ui_bind.stdout_lines | default([]) | length > 0
+  retries: 15
+  delay: 5
   changed_when: false
   failed_when: false
   when: not ansible_check_mode
@@ -82,8 +96,9 @@
       - amneziawg_ui_bind.stdout_lines | length > 0
       - amneziawg_ui_bind.stdout_lines | reject('match', '^127\.0\.0\.1:') | reject('in', amneziawg_ui_proxy_listeners) | list | length == 0
     fail_msg: >-
-      wg-easy UI listens on more than 127.0.0.1:{{ amneziawg_ui_port }} and the admin UI proxy
-      on the overlay address. Got: {{ amneziawg_ui_bind.stdout_lines }}
+      The wg-easy UI must listen on 127.0.0.1:{{ amneziawg_ui_port }}, and besides that only on the
+      admin UI proxy address. Got: {{ amneziawg_ui_bind.stdout_lines }}. An empty list means that the
+      container does not run: see "docker logs amneziawg" on the host.
   vars:
     amneziawg_ui_proxy_listeners:
       - "{{ amneziawg_ui_proxy_address }}:{{ amneziawg_ui_port }}"
