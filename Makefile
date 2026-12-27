@@ -61,7 +61,7 @@ check-quick: $(VENV)/.installed $(COLLECTIONS)/.installed
 	ansible-playbook -i lab/inventory.yml tests/render-scripts.yml -e render_dir="$$work/scripts/lab" >/dev/null; \
 	echo "--- shellcheck"; \
 	find "$$work/scripts" -name '*.sh' -print0 | xargs -0 shellcheck; \
-	shellcheck -x lab/scenarios/*.sh lab/scenarios/remote/*.sh lab/files/*.sh scripts/*.sh tests/check-disk-layout.sh .githooks/pre-commit; \
+	shellcheck -x lab/scenarios/*.sh lab/scenarios/remote/*.sh lab/files/*.sh scripts/*.sh tests/check-disk-layout.sh molecule/netbird/files/netbird .githooks/pre-commit; \
 	echo "--- ruff"; \
 	ruff check --no-cache .
 

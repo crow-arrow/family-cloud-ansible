@@ -14,7 +14,7 @@ the same role would change its input:
 If the input would not change, the step runs in check mode too, and still reports a stopped
 service or container.
 
-Molecule applies each of its roles in check mode to a clean container, before the real run.
+Molecule applies each of its roles, except `netbird`, in check mode to a clean container, before the real run.
 
 ## Considered Options
 

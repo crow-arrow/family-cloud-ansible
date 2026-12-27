@@ -1,0 +1,14 @@
+---
+- name: Prepare the host for the netbird role
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Answer for the Netbird network, which a test cannot join
+      ansible.builtin.copy:
+        src: netbird
+        dest: /usr/local/bin/netbird
+        owner: root
+        group: root
+        mode: "0755"

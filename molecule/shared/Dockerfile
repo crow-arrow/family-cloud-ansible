@@ -16,6 +16,7 @@ RUN apt-get update \
     systemd \
     systemd-sysv \
     tzdata \
+    ufw \
   && systemctl enable ssh.service
 
 STOPSIGNAL SIGRTMIN+3

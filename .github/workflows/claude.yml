@@ -26,7 +26,7 @@ env:
     Use deps for a new version of a program that a role installs, and put ! before the colon if the owner of a host has to do something by hand.
     Never change the version, the manifest of release-please or a tag.
     Do not add Co-Authored-By or Generated with lines.
-    Molecule tests only the roles base, docker, backup_server, backrest and beszel.
+    Molecule tests only the roles base, docker, netbird, backup_server, backrest and beszel.
     The lab runs on local virtual machines that you cannot reach: say in your reply what still has to be tested there.
     Never merge, close or approve a pull request, and never force-push.
 

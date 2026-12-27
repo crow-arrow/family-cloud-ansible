@@ -1,0 +1,87 @@
+---
+- name: Verify the netbird role
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Collect the service states
+      ansible.builtin.service_facts:
+
+    - name: Ask the installed client for its version
+      ansible.builtin.command: /usr/bin/netbird version
+      register: verify_version
+      changed_when: false
+
+    - name: Read how the role joined the network
+      ansible.builtin.command: cat /var/lib/netbird-stand-in/{{ item }}
+      loop: [arguments, key, key-mode]
+      register: verify_join
+      changed_when: false
+
+    - name: Look for the setup key
+      ansible.builtin.stat:
+        path: /run/netbird-setup-key
+      register: verify_key
+
+    - name: Read the firewall rules
+      ansible.builtin.command: ufw show added
+      register: verify_rules
+      changed_when: false
+
+    - name: Check the result of the role
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['services']['netbird.service']['state'] == 'running'
+          - ansible_facts['services']['netbird.service']['status'] == 'enabled'
+          - verify_version.stdout is match('^[0-9]+\.')
+          - verify_join.results[0].stdout_lines == verify_expected_arguments
+          - verify_join.results[1].stdout == 'molecule-test-setup-key'
+          - verify_join.results[2].stdout == '600 root'
+          - not verify_key.stat.exists
+          - verify_rules.stdout is search('ufw allow 51820/udp')
+      vars:
+        verify_expected_arguments:
+          - up
+          - --setup-key-file
+          - /run/netbird-setup-key
+          - --hostname
+          - molecule-peer
+          - --wireguard-port
+          - "51820"
+          - --management-url
+          - https://netbird.example.com
+
+    - name: Run the role on a host that is already connected
+      ansible.builtin.include_role:
+        name: netbird
+
+    - name: Check the overlay address for the other roles
+      ansible.builtin.assert:
+        that:
+          - netbird_ip == '100.64.0.10'
+
+    - name: Refuse an empty setup key
+      ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+      vars:
+        refuse_task: Require a setup key
+        netbird_setup_key: ""
+
+    - name: Disconnect the host and refuse the next login
+      ansible.builtin.shell: rm /var/lib/netbird-stand-in/joined && touch /var/lib/netbird-stand-in/refuse
+      changed_when: true
+
+    - name: Stop when the login fails
+      ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+      vars:
+        refuse_task: Log in with the setup key
+
+    - name: Look for the setup key after the failed login
+      ansible.builtin.stat:
+        path: /run/netbird-setup-key
+      register: verify_key_after_failure
+
+    - name: Require a removed setup key
+      ansible.builtin.assert:
+        that:
+          - not verify_key_after_failure.stat.exists
