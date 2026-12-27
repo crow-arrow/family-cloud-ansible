@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+
+state=/var/lib/netbird-stand-in
+
+case "${1:-} ${2:-}" in
+  "status --json")
+    if [[ -f "$state/joined" ]]; then
+      echo '{"daemonStatus": "Connected"}'
+    else
+      echo '{"daemonStatus": "NeedsLogin"}'
+    fi
+    ;;
+  "status --ipv4")
+    [[ -f "$state/joined" ]] || exit 1
+    echo 100.64.0.10
+    ;;
+  "up "*)
+    mkdir -p "$state"
+    printf '%s\n' "$@" >> "$state/arguments"
+    stat -c '%a %U' /run/netbird-setup-key > "$state/key-mode"
+    cp /run/netbird-setup-key "$state/key"
+    [[ ! -f "$state/refuse" ]] || exit 1
+    touch "$state/joined"
+    ;;
+  *)
+    exec /usr/bin/netbird "$@"
+    ;;
+esac

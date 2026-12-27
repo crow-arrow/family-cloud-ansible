@@ -16,13 +16,13 @@ install them again when one of the two files changes. `make hooks` makes
 git run `make check-quick` before each commit (`.githooks/pre-commit`); ansible-lint runs
 in the CI.
 
-`make molecule` tests five roles one at a time with [Molecule](https://docs.ansible.com/projects/molecule/):
-`base`, `docker`, `backup_server`, `backrest` and `beszel` (the agent only). `make molecule ROLE=base`
-tests one. Each role runs in its own throwaway Ubuntu 26.04 container with systemd: Molecule applies it
+`make molecule` tests six roles one at a time with [Molecule](https://docs.ansible.com/projects/molecule/):
+`base`, `docker`, `netbird`, `backup_server`, `backrest` and `beszel` (the agent
+only). `make molecule ROLE=base` tests one. Each role runs in its own throwaway Ubuntu 26.04 container with systemd: Molecule applies it
 with the role defaults, applies it again and fails if anything changed, checks the result on the host
 (`molecule/<role>/verify.yml`), then gives some roles a wrong input and checks that the right task
 refuses it. The CI runs the same on every pull request and once a week, to notice a broken download or
-package early. The image installs `sudo-rs` next to `sudo`, because an Ubuntu Server 26.04 uses it
+package early. The image installs `sudo-rs` and `ufw`, because an Ubuntu Server 26.04 has them
 by default and a minimal container does not. It needs a running Docker, so it is not part of
 `make check`. The containers are privileged, and the passwords in `molecule/` are public test values.
 
@@ -31,6 +31,8 @@ Some roles need a stand-in or a test of their own:
 - `backrest`: a real Backrest writes to a small loop disk that stands in for the cold disk. The test
   interrupts two backups, one at the time limit of a step and one with `systemctl stop`, and requires
   each time that restic has stopped and the disk is unmounted. The next run must then finish.
+- `netbird`: the client is the real package, but a script answers for `netbird up` and
+  `netbird status`, because a test cannot join a network. A real login is not tested.
 
 Molecule tests a role alone. Traffic through the firewall, real disk layouts, backups over the network
 and restores are tested in the lab.
