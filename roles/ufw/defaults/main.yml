@@ -8,6 +8,14 @@ ufw_logging: low
 
 # SSH is always opened first (rate-limited) so enabling ufw cannot lock you out.
 ufw_ssh_port: "{{ base_ssh_port | default(22) }}"
+# Where SSH is allowed from. Empty: from anywhere. Each entry has from_ip (an
+# address range), interface, or both. The role stops before any change when the
+# list does not allow the connection of the run itself. A source removed from
+# the list keeps its rule until you delete it with "ufw delete".
+# Example: the home network, and Netbird
+#   - { from_ip: 192.0.2.0/24 }
+#   - { interface: wt0 }
+ufw_ssh_sources: []
 
 # Extra rules. Keys map to community.general.ufw:
 #   rule (allow|deny|limit|reject), port, proto, from_ip, to_ip,

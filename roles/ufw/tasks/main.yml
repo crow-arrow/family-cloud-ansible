@@ -7,12 +7,68 @@
     cache_valid_time: 3600
   tags: [ufw, firewall]
 
-- name: Allow SSH before anything else
+- name: Require an address range or an interface for each SSH source
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - item.from_ip is defined or item.interface is defined
+      - item.keys() | difference(['from_ip', 'interface']) | length == 0
+    fail_msg: "Each entry of ufw_ssh_sources needs from_ip, interface or both, and nothing else."
+  loop: "{{ ufw_ssh_sources }}"
+  tags: [ufw, firewall]
+
+- name: Check whether this connection comes from an allowed SSH source
+  ansible.builtin.script:
+    cmd: check_ssh_source.py {{ ufw_ssh_sources | to_json | quote }}
+    executable: python3
+  become: false
+  register: ufw_ssh_source_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ufw_ssh_sources | length > 0
+  tags: [ufw, firewall]
+
+- name: Refuse SSH sources that would lock out this connection
+  ansible.builtin.assert:
+    quiet: true
+    that:
+      - ufw_ssh_source_check.rc == 0
+    fail_msg: >-
+      ufw_ssh_sources does not allow the connection of this run, or has a wrong address range.
+      The firewall was not changed. {{ ufw_ssh_source_check.stdout | trim }}
+      {{ ufw_ssh_source_check.stderr | default('') | trim }}
+  when: ufw_ssh_sources | length > 0
+  tags: [ufw, firewall]
+
+- name: Allow SSH from anywhere before anything else
   community.general.ufw:
     rule: limit
     port: "{{ ufw_ssh_port | string }}"
     proto: tcp
     comment: ssh
+  when: ufw_ssh_sources | length == 0
+  tags: [ufw, firewall]
+
+- name: Allow SSH from the listed sources before anything else
+  community.general.ufw:
+    rule: limit
+    port: "{{ ufw_ssh_port | string }}"
+    proto: tcp
+    from_ip: "{{ item.from_ip | default(omit) }}"
+    interface: "{{ item.interface | default(omit) }}"
+    direction: "{{ 'in' if item.interface is defined else omit }}"
+    comment: "ssh: admin access from {{ item.values() | join(' on ') }} only"
+  loop: "{{ ufw_ssh_sources }}"
+  tags: [ufw, firewall]
+
+- name: Remove the rule that allows SSH from anywhere
+  community.general.ufw:
+    rule: limit
+    port: "{{ ufw_ssh_port | string }}"
+    proto: tcp
+    delete: true
+  when: ufw_ssh_sources | length > 0
   tags: [ufw, firewall]
 
 - name: Apply extra rules

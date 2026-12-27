@@ -166,6 +166,25 @@ The playbook does its work in this order:
    monitored jobs appear there after their first ping.
 2. Prepare for a failure: do [Before you need this](../RESTORE.md#before-you-need-this) in RESTORE.md.
 
+### Limit where SSH is allowed from
+
+By default the firewall allows SSH from anywhere, with a rate limit and only with a key.
+
+1. Set `ufw_ssh_sources` in the inventory. This example allows your home network and Netbird:
+
+   ```yaml
+   ufw_ssh_sources:
+     - { from_ip: 192.0.2.0/24 }
+     - { interface: wt0 }
+   ```
+
+2. Keep an SSH session to the host open, and run the playbook with `--tags ufw`. It stops before any
+   change when the list does not allow its own connection.
+3. Open a second SSH session to check the access.
+
+CAUTION: When the address range of your home network changes, only Netbird still works. Without
+Netbird, you need a screen and a keyboard on the host.
+
 For later changes, you can run one part of the playbook with tags. This example runs only the backup
 server:
 

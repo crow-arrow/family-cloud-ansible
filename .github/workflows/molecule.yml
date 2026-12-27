@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        role: [base, docker, netbird, amneziawg, backup_server, backrest, beszel]
+        role: [base, docker, ufw, netbird, amneziawg, backup_server, backrest, beszel]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

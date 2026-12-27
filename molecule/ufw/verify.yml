@@ -1,0 +1,88 @@
+---
+- name: Verify the ufw role
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Read the firewall
+      ansible.builtin.command: ufw status verbose
+      register: verify_status
+      changed_when: false
+
+    - name: Read the rules
+      ansible.builtin.command: ufw show added
+      register: verify_rules
+      changed_when: false
+
+    - name: Check the result of the role
+      ansible.builtin.assert:
+        that:
+          - "'Status: active' in verify_status.stdout"
+          - "'deny (incoming), allow (outgoing), deny (routed)' in verify_status.stdout"
+          - verify_rules.stdout_lines | select('match', '^ufw limit 22/tcp') | length == 1
+          - verify_rules.stdout is search('ufw allow from 198.51.100.0/24 to any port 2283 proto tcp')
+
+    - name: Refuse an SSH source without an address range or an interface
+      ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+      vars:
+        refuse_task: Require an address range or an interface for each SSH source
+        ufw_ssh_sources:
+          - port: 22
+
+    - name: Act as a run that connects over SSH from 192.0.2.10
+      environment:
+        SSH_CONNECTION: "192.0.2.10 50000 {{ ansible_facts['default_ipv4']['address'] }} 22"
+      block:
+        - name: Refuse SSH sources of another network
+          ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+          vars:
+            refuse_task: Refuse SSH sources that would lock out this connection
+            ufw_ssh_sources:
+              - from_ip: 203.0.113.0/24
+
+        - name: Refuse SSH sources on another interface
+          ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+          vars:
+            refuse_task: Refuse SSH sources that would lock out this connection
+            ufw_ssh_sources:
+              - from_ip: 192.0.2.0/24
+                interface: wt0
+
+        - name: Refuse a wrong address range
+          ansible.builtin.include_tasks: ../shared/tasks/refuse.yml
+          vars:
+            refuse_task: Refuse SSH sources that would lock out this connection
+            ufw_ssh_sources:
+              - from_ip: 192.0.2.10/24
+
+        - name: Read the rules after the refusals
+          ansible.builtin.command: ufw show added
+          register: verify_rules_after_refusals
+          changed_when: false
+
+        - name: Require an unchanged firewall
+          ansible.builtin.assert:
+            that:
+              - verify_rules_after_refusals.stdout == verify_rules.stdout
+
+        - name: Limit SSH to sources that include this connection
+          ansible.builtin.include_role:
+            name: ufw
+          vars:
+            ufw_ssh_sources:
+              - from_ip: 192.0.2.0/24
+                interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+              - interface: wt0
+
+    - name: Read the rules with SSH sources
+      ansible.builtin.command: ufw show added
+      register: verify_limited_rules
+      changed_when: false
+
+    - name: Require SSH rules for the sources only
+      ansible.builtin.assert:
+        that:
+          - verify_limited_rules.stdout_lines | select('match', '^ufw limit 22/tcp') | length == 0
+          - verify_limited_rules.stdout_lines | select('search', 'port 22 ') | length == 2
+          - verify_limited_rules.stdout is search('limit in on eth0 from 192.0.2.0/24 to any port 22 proto tcp')
+          - verify_limited_rules.stdout is search('limit in on wt0 .*port 22 proto tcp')
