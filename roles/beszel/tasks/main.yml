@@ -64,7 +64,9 @@
     pull: missing
     remove_orphans: true
     recreate: "{{ 'auto' if (beszel_hub_env.changed | default(false) or beszel_compose.changed | default(false)) else 'never' }}"
-  when: beszel_hub_enabled | bool
+  when:
+    - beszel_hub_enabled | bool
+    - not (ansible_check_mode and (beszel_hub_env.changed or beszel_compose.changed))
   no_log: true
   tags: [beszel, hub]
 
@@ -174,6 +176,7 @@
     owner: root
     group: root
     mode: "{{ item.mode }}"
+  register: beszel_agent_directories
   loop:
     - { path: "{{ beszel_agent_lib }}", mode: "0755" }
     - { path: "{{ beszel_agent_lib }}/{{ beszel_version }}", mode: "0755" }
@@ -189,7 +192,10 @@
     dest: "{{ beszel_agent_lib }}/{{ beszel_version }}/{{ beszel_agent_archive }}"
     checksum: "{{ beszel_agent_checksums[ansible_facts['architecture']] }}"
     mode: "0644"
-  when: beszel_agent_enabled | bool
+  register: beszel_agent_archive_download
+  when:
+    - beszel_agent_enabled | bool
+    - not (ansible_check_mode and beszel_agent_directories.changed)
   tags: [beszel, agent]
 
 - name: Extract the agent
@@ -201,7 +207,10 @@
     remote_src: true
     include: [beszel-agent]
     creates: "{{ beszel_agent_lib }}/{{ beszel_version }}/beszel-agent"
-  when: beszel_agent_enabled | bool
+  register: beszel_agent_archive_extract
+  when:
+    - beszel_agent_enabled | bool
+    - not (ansible_check_mode and (beszel_agent_directories.changed or beszel_agent_archive_download.changed))
   tags: [beszel, agent]
 
 - name: Install the agent binary
@@ -212,7 +221,9 @@
     owner: root
     group: root
     mode: "0755"
-  when: beszel_agent_enabled | bool
+  when:
+    - beszel_agent_enabled | bool
+    - not (ansible_check_mode and (beszel_agent_directories.changed or beszel_agent_archive_download.changed or beszel_agent_archive_extract.changed))
   notify: Restart beszel-agent
   tags: [beszel, agent]
 
@@ -262,6 +273,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: beszel_agent_service_unit
   when: beszel_agent_enabled | bool
   notify: Restart beszel-agent
   tags: [beszel, agent]
@@ -272,7 +284,9 @@
     enabled: true
     state: started
     daemon_reload: true
-  when: beszel_agent_enabled | bool
+  when:
+    - beszel_agent_enabled | bool
+    - not (ansible_check_mode and beszel_agent_service_unit.changed)
   tags: [beszel, agent]
 
 - name: Apply agent restarts

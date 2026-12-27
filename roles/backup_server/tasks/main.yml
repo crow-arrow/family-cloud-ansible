@@ -85,6 +85,7 @@
     owner: root
     group: root
     mode: "0755"
+  register: backup_server_directories
   loop:
     - "{{ backup_server_lib }}"
     - "{{ backup_server_lib }}/{{ backup_server_version }}"
@@ -98,6 +99,8 @@
     dest: "{{ backup_server_lib }}/{{ backup_server_archive }}.tar.gz"
     checksum: "{{ backup_server_checksums[ansible_facts['architecture']] }}"
     mode: "0644"
+  when: not (ansible_check_mode and backup_server_directories.changed)
+  register: backup_server_archive_download
   tags: [backup_server]
 
 - name: Extract rest-server
@@ -109,6 +112,8 @@
     remote_src: true
     extra_opts: [--strip-components=1]
     creates: "{{ backup_server_lib }}/{{ backup_server_version }}/rest-server"
+  when: not (ansible_check_mode and (backup_server_directories.changed or backup_server_archive_download.changed))
+  register: backup_server_archive_extract
   tags: [backup_server]
 
 - name: Install the rest-server binary
@@ -119,6 +124,7 @@
     owner: root
     group: root
     mode: "0755"
+  when: not (ansible_check_mode and (backup_server_directories.changed or backup_server_archive_download.changed or backup_server_archive_extract.changed))
   notify: Restart rest-server
   tags: [backup_server]
 
@@ -149,6 +155,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: backup_server_service_unit
   notify: Restart rest-server
   tags: [backup_server]
 
@@ -158,6 +165,7 @@
     enabled: true
     state: started
     daemon_reload: true
+  when: not (ansible_check_mode and backup_server_service_unit.changed)
   tags: [backup_server]
 
 - name: Apply service restarts
@@ -193,6 +201,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: backup_server_maintenance_unit_files
   loop: "{{ backup_server_maintenance_units }}"
   when: backup_server_maintenance_enabled | bool
   tags: [backup_server]
@@ -204,7 +213,9 @@
     state: started
     daemon_reload: true
   loop: [prune, check]
-  when: backup_server_maintenance_enabled | bool
+  when:
+    - backup_server_maintenance_enabled | bool
+    - not (ansible_check_mode and backup_server_maintenance_unit_files.changed)
   tags: [backup_server]
 
 - name: Stop the maintenance timers when maintenance is off

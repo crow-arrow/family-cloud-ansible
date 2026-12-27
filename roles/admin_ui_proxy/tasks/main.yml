@@ -70,4 +70,5 @@
   loop: "{{ admin_ui_proxy_uis }}"
   loop_control:
     label: "{{ item.name }}"
+  when: not (ansible_check_mode and item.name in admin_ui_proxy_changed)
   tags: [admin_ui_proxy]

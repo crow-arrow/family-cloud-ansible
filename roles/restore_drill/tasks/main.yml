@@ -88,6 +88,7 @@
     owner: root
     group: root
     mode: "0644"
+  register: restore_drill_timer_units
   loop:
     - restore-drill-due.service
     - restore-drill-due.timer
@@ -102,4 +103,6 @@
     name: restore-drill-due.timer
     state: started
     enabled: true
-  when: restore_drill_timer_enabled | bool
+  when:
+    - restore_drill_timer_enabled | bool
+    - not (ansible_check_mode and restore_drill_timer_units.changed)
