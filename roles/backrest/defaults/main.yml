@@ -128,8 +128,15 @@ backrest_orchestrator_api_url: "http://{{ backrest_bind }}"
 backrest_orchestrator_api_user: "{{ backrest_users[0].name | default('') }}"
 # Plaintext password for Basic Auth (not the bcrypt hash). Required when auth is on.
 backrest_orchestrator_api_password: "{{ vault_backrest_api_password | default('') }}"
-# Upper bound for each step (backup, prune, check).
-backrest_orchestrator_api_timeout_sec: 14400
+# Limit of each step (backup, prune, check), so a hung step cannot keep the
+# cold disk online forever. It matters for a run started from a shell: a run
+# from the timer reaches backrest_orchestrator_timeout first. The first backup
+# reads everything: raise both for a library that needs longer than a day.
+backrest_orchestrator_api_timeout_sec: 86400
+# How long a failed or stopped run waits for Backrest to stop its tasks on the
+# cold repository before the unmount. If they do not stop, the disk stays
+# mounted. Keep it a few minutes below TimeoutStopSec of the service (10min).
+backrest_orchestrator_stop_timeout_sec: 300
 backrest_orchestrator_ready_timeout_sec: 120
 # systemd timer (backrest-orchestrator.timer). OnCalendar syntax, checked
 # with systemd-analyze: man systemd.time. A run missed while the host was off
@@ -138,10 +145,10 @@ backrest_orchestrator_ready_timeout_sec: 120
 # reports the missed run.
 backrest_orchestrator_timer_enabled: false
 backrest_orchestrator_on_calendar: "Sat *-*-* 02:30:00"
-# Limit of the whole run (TimeoutStartSec), above the step limits added up.
-# At the limit systemd stops it with SIGTERM: the disk goes offline, the
-# failure is reported.
-backrest_orchestrator_timeout: 12h
+# Limit of the whole run (TimeoutStartSec). At the limit systemd stops it with
+# SIGTERM: the running restic is stopped, the disk goes offline, the failure is
+# reported. Keep the grace in Healthchecks above it.
+backrest_orchestrator_timeout: 24h
 # Cron drop-ins to delete: the one older versions of this role installed, and
 # any other that ran backups before the orchestrator took over.
 backrest_orchestrator_remove_cron_files:

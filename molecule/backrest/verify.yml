@@ -118,3 +118,6 @@
             password: molecule-test-repository
             auto_initialize: false
             guid: "{{ '0' * 64 }}"
+
+    - name: Interrupt a backup and run the next one
+      ansible.builtin.include_tasks: tasks/interrupted-backup.yml

@@ -1,0 +1,131 @@
+---
+- name: Install curl for the orchestrator, as the base role does
+  ansible.builtin.apt:
+    name: curl
+    update_cache: true
+
+- name: Share mounts with the services, as systemd does on a real host # noqa: command-instead-of-module
+  ansible.builtin.command: mount --make-rshared /
+  changed_when: true
+
+- name: Make the image of a small cold disk
+  ansible.builtin.shell: |
+    set -euo pipefail
+    truncate -s 1G /var/lib/cold.img
+    mkfs.ext4 -qF /var/lib/cold.img
+    mkdir -p /mnt/cold-setup /srv/photos
+    mount -o loop /var/lib/cold.img /mnt/cold-setup
+    install -d -o backup -g backup /mnt/cold-setup/restic
+    head -c 200M /dev/urandom > /srv/photos/library
+  args:
+    executable: /bin/bash
+    creates: /var/lib/cold.img
+
+- name: Initialize the repository on the cold disk
+  ansible.builtin.command: /var/lib/backrest/data/restic -r /mnt/cold-setup/restic --no-cache init
+  args:
+    creates: /mnt/cold-setup/restic/config
+  become: true
+  become_user: backup
+  environment:
+    RESTIC_PASSWORD: molecule-test-repository
+  no_log: true
+
+- name: Read the id of the repository
+  ansible.builtin.command: /var/lib/backrest/data/restic -r /mnt/cold-setup/restic --no-cache --no-lock cat config
+  environment:
+    RESTIC_PASSWORD: molecule-test-repository
+  register: verify_cold_config
+  changed_when: false
+  no_log: true
+
+- name: Take the cold disk offline
+  ansible.builtin.command: umount /mnt/cold-setup
+  changed_when: true
+
+- name: Interrupt backups to the cold disk
+  vars:
+    backrest_required_mounts: [/mnt/cold]
+    backrest_fstab_mounts:
+      - src: /var/lib/cold.img
+        path: /mnt/cold
+        fstype: ext4
+        opts: noauto,loop
+    backrest_repos:
+      - id: cold
+        uri: /mnt/cold/restic
+        password: molecule-test-repository
+        auto_initialize: false
+        guid: "{{ (verify_cold_config.stdout | from_json).id }}"
+        flags: "{{ backrest_verify_flags }}"
+    backrest_plans:
+      - id: weekly
+        repo: cold
+        paths: [/srv/photos]
+        schedule_enabled: false
+    backrest_orchestrator_enabled: true
+    backrest_orchestrator_plan: weekly
+    backrest_orchestrator_api_password: molecule-test-password
+  block:
+    - name: Install the orchestrator with a slow repository and a short step limit
+      ansible.builtin.include_role:
+        name: backrest
+      vars:
+        backrest_verify_flags: ["--limit-upload 2000"]
+        backrest_orchestrator_api_timeout_sec: 8
+
+    - name: Run a backup into the step limit
+      ansible.builtin.systemd:
+        name: backrest-orchestrator.service
+        state: started
+      register: verify_limited_run
+      failed_when: verify_limited_run is not failed
+
+    - name: Check the host after the step limit
+      ansible.builtin.include_tasks: cold-disk-released.yml
+
+    - name: Start a backup without waiting for it
+      ansible.builtin.systemd:
+        name: backrest-orchestrator.service
+        state: started
+        no_block: true
+
+    - name: Wait until restic writes the backup
+      ansible.builtin.command: pgrep -f 'resti[c] backup'
+      register: verify_running_backup
+      until: verify_running_backup.rc == 0
+      retries: 15
+      delay: 1
+      changed_when: false
+
+    - name: Stop the run as systemd does at the limit of the whole run
+      ansible.builtin.systemd:
+        name: backrest-orchestrator.service
+        state: stopped
+
+    - name: Check the host after the stop
+      ansible.builtin.include_tasks: cold-disk-released.yml
+
+    - name: Install the orchestrator with a fast repository and the default limit
+      ansible.builtin.include_role:
+        name: backrest
+      vars:
+        backrest_verify_flags: []
+
+    - name: Run backup, prune and check after the interrupted runs
+      ansible.builtin.systemd:
+        name: backrest-orchestrator.service
+        state: started
+
+    - name: Check the host after the complete run
+      ansible.builtin.include_tasks: cold-disk-released.yml
+  rescue:
+    - name: Read the log of the orchestrator
+      ansible.builtin.command: tail -n 40 /var/log/backrest-orchestrator.log
+      register: verify_orchestrator_log
+      changed_when: false
+      failed_when: false
+
+    - name: Report the failed step with the log
+      ansible.builtin.fail:
+        msg: "{{ [ansible_failed_task.name, ansible_failed_result.msg | default('')] + verify_orchestrator_log.stdout_lines | default([]) }}"

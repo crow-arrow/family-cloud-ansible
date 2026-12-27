@@ -45,7 +45,10 @@ not a pass, so it runs again the next Saturday. A failed orchestrator run, also 
 backup skipped files, starts no drill: the drill then waits a week longer, and Healthchecks
 marks `restore-drill` down after 29 days with no fail ping of its own; the `weekly-c` alert comes first and tells why. If the
 handoff command itself fails, the orchestrator run unmounts the disk and reports itself
-as failed. The orchestrator timer does not make up a run missed while the host was off:
+as failed. A run that fails or reaches its limit (`backrest_orchestrator_timeout`, 24 hours)
+first stops the tasks of Backrest on the cold repository and only then unmounts the disk; if
+they do not stop, the disk stays mounted and the alert says so. A stopped backup leaves
+its lock in the repository, so every run first removes stale locks (`restic unlock`). The orchestrator timer does not make up a run missed while the host was off:
 the cold disk is attached only on Saturdays, so a late run would fail; Healthchecks
 reports the miss.
 
