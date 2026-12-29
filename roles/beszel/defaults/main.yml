@@ -6,7 +6,7 @@
 # it sees disks mounted later (cold disks) without mount propagation tricks,
 # a backup host needs no Docker, and SMART needs no privileged container.
 
-beszel_version: "0.21.2"
+beszel_version: "0.22.0"
 
 # --- hub -----------------------------------------------------------------
 beszel_hub_enabled: true
@@ -41,8 +41,8 @@ beszel_agent_arch_map:
   aarch64: arm64
 # From beszel_<version>_checksums.txt of the release.
 beszel_agent_checksums:
-  x86_64: "sha256:0359a4c3b9d800ba865b2be4081c7f0df8ba29a8c5c0ac76e72f490f28496909" # henrygd/beszel v0.21.2
-  aarch64: "sha256:4f5dcea27c3f9e2ba30218e7d7039f4df548ded1c470df9eefe00975722aad13" # henrygd/beszel v0.21.2
+  x86_64: "sha256:f3dcf7d7abd8ac7cdca1d6025ec00209e3b8768f87182803c216834e78e4f0b4" # henrygd/beszel v0.22.0
+  aarch64: "sha256:1b2a51bd255c8fc24bcecec6d6ca0895831a6255cb26cfb98f0d38d941a317cf" # henrygd/beszel v0.22.0
 beszel_agent_lib: /usr/local/lib/beszel-agent
 beszel_agent_bin: /usr/local/bin/beszel-agent
 beszel_agent_user: beszel
