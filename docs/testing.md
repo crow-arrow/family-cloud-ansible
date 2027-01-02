@@ -57,6 +57,12 @@ addresses. Immich runs without face recognition to fit the VM's memory.
 The VMs talk over the Multipass network without TLS. In production that traffic goes
 through the overlay; restic encrypts the backup data either way.
 
+### Collections in the CI
+
+The CI keeps the collections in a cache, so it does not need Ansible Galaxy for each run. It downloads
+them again when `requirements.yml` changes or when GitHub has removed the cache. The weekly Molecule
+run does not use the cache: it tests the newest collections that `requirements.yml` allows.
+
 ### 1. Install the tools
 
 Pick your system. You need Ansible, Multipass and an SSH key. Use ansible-core 2.20.11, 2.21.6,
