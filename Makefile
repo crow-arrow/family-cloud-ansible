@@ -9,6 +9,7 @@ PLAYBOOK := ansible-playbook -i $(LAB_INVENTORY) $(LAB_LAYOUT_VARS)
 DEPLOY := ansible-playbook --ask-vault-pass
 VENV := .venv
 TOOLS := $(VENV)/bin
+COLLECTIONS := .ansible/collections
 
 vm_ip = $(shell $(MULTIPASS) info $(1) 2>/dev/null | awk '/IPv4/ {print $$2; exit}' | tr -d '\r')
 LAB_IP := $(or $(call vm_ip,family-cloud),$(LAB_IP))
@@ -17,28 +18,33 @@ export LAB_IP LAB_BACKUP_IP
 
 .PHONY: tools check check-quick lint molecule hooks deploy deploy-new-disk new-disk require-disk lab-up lab-prepare lab-run lab-new-disk lab-test lab-verify lab-scenario-1 lab-scenario-2 lab-scenario-3 lab-scenario-4 lab-scenario-5 lab-scenario-6 lab-boot-without-data-disk lab-retention-attack lab-partial-cold-backup lab-layout require-layout lab-rebuild lab-destroy
 
-tools: $(VENV)/.installed
+tools: $(VENV)/.installed $(COLLECTIONS)/.installed
 
 $(VENV)/.installed: requirements-dev.txt
 	python3 -m venv $(VENV)
 	$(TOOLS)/pip install -q -r requirements-dev.txt
 	@touch $@
 
+$(COLLECTIONS)/.installed: requirements.yml $(VENV)/.installed
+	ANSIBLE_HOME="$$PWD/.ansible" $(TOOLS)/ansible-galaxy collection install -r requirements.yml -p $(COLLECTIONS)
+	@touch $@
+
 check: check-quick lint
 	@echo "OK: all checks passed"
 
-lint: $(VENV)/.installed
+lint: $(VENV)/.installed $(COLLECTIONS)/.installed
 	@echo "--- ansible-lint"
 	@ANSIBLE_HOME="$$PWD/.ansible" $(TOOLS)/ansible-lint
 
-molecule: $(VENV)/.installed
+molecule: $(VENV)/.installed $(COLLECTIONS)/.installed
 	@PATH="$$PWD/$(TOOLS):$$PATH" ANSIBLE_HOME="$$PWD/.ansible" \
 	  $(TOOLS)/molecule test $(if $(ROLE),-s $(ROLE),--all)
 
-check-quick: $(VENV)/.installed
+check-quick: $(VENV)/.installed $(COLLECTIONS)/.installed
 	@set -eu; work=$$(mktemp -d "$${TMPDIR:-/tmp}/ansible-demo-check.XXXXXX"); \
 	trap 'rm -rf -- "$$work"' EXIT; \
-	export ANSIBLE_INVENTORY=inventories/example/hosts.yml ANSIBLE_CACHE_PLUGIN=memory \
+	export PATH="$$PWD/$(TOOLS):$$PATH" ANSIBLE_COLLECTIONS_PATH="$$PWD/$(COLLECTIONS)" \
+	  ANSIBLE_INVENTORY=inventories/example/hosts.yml ANSIBLE_CACHE_PLUGIN=memory \
 	  ANSIBLE_HOME="$$work/home" ANSIBLE_LOCAL_TEMP="$$work/tmp" \
 	  LAB_IP=192.0.2.10 LAB_BACKUP_IP=192.0.2.20; \
 	echo "--- syntax check"; \
@@ -47,17 +53,17 @@ check-quick: $(VENV)/.installed
 	ansible-playbook -i lab/inventory.yml lab/verify.yml --syntax-check >/dev/null; \
 	ansible-playbook restore-drill.yml --syntax-check >/dev/null; \
 	echo "--- handler names"; \
-	"$$(head -1 "$$(command -v ansible-playbook)" | sed 's/^#!//')" tests/check_handler_names.py; \
+	python tests/check_handler_names.py; \
 	echo "--- disk layout pre-flight"; \
 	tests/check-disk-layout.sh; \
 	echo "--- render the shell scripts"; \
 	ansible-playbook tests/render-scripts.yml -e render_dir="$$work/scripts/example" >/dev/null; \
 	ansible-playbook -i lab/inventory.yml tests/render-scripts.yml -e render_dir="$$work/scripts/lab" >/dev/null; \
 	echo "--- shellcheck"; \
-	find "$$work/scripts" -name '*.sh' -print0 | xargs -0 $(TOOLS)/shellcheck; \
-	$(TOOLS)/shellcheck -x lab/scenarios/*.sh lab/scenarios/remote/*.sh lab/files/*.sh scripts/*.sh tests/check-disk-layout.sh .githooks/pre-commit; \
+	find "$$work/scripts" -name '*.sh' -print0 | xargs -0 shellcheck; \
+	shellcheck -x lab/scenarios/*.sh lab/scenarios/remote/*.sh lab/files/*.sh scripts/*.sh tests/check-disk-layout.sh .githooks/pre-commit; \
 	echo "--- ruff"; \
-	$(TOOLS)/ruff check --no-cache .
+	ruff check --no-cache .
 
 hooks:
 	git config core.hooksPath .githooks

@@ -8,10 +8,11 @@ throwaway VMs.
 `make check` runs the checks of the CI without a VM: syntax check, unique handler names
 across roles, the pre-flight check of the disk layout against good and broken inventories
 (`tests/check-disk-layout.sh`), the rendered shell scripts through shellcheck, ruff, and ansible-lint.
-`make check-quick` is the same without ansible-lint, the slowest step. Both use ansible-lint,
-shellcheck and ruff from `.venv`, in the versions of `requirements-dev.txt` that the CI
-installs too; `make tools` makes the venv, and the checks make it again when the file
-changes. `make hooks` makes
+`make check-quick` is the same without ansible-lint, the slowest step. Both take every tool,
+Ansible too, from `.venv`, in the versions of `requirements-dev.txt` that the CI installs too,
+and the collections of `requirements.yml` from `.ansible/collections`. An Ansible that you
+installed yourself does not change their result. `make tools` installs both, and the checks
+install them again when one of the two files changes. `make hooks` makes
 git run `make check-quick` before each commit (`.githooks/pre-commit`); ansible-lint runs
 in the CI.
 
